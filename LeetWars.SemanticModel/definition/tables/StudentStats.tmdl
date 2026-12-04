@@ -1,0 +1,543 @@
+table StudentStats
+	lineageTag: 6ea37267-0d0e-400c-acf2-043e7f6fe3ee
+
+	measure 'Total Solved' = SUM(StudentStats[CurrentTotal])
+		formatString: #,0
+		displayFolder: 02 - Current Performance
+		lineageTag: 00ad3adb-09c7-464a-8ff1-7efd24b67f37
+
+	measure 'Easy Solved' = SUM(StudentStats[CurrentEasy])
+		formatString: #,0
+		displayFolder: 02 - Current Performance
+		lineageTag: 7f6b2d8c-cb55-452b-9722-5d53379bc39f
+
+	measure 'Medium Solved' = SUM(StudentStats[CurrentMedium])
+		formatString: #,0
+		displayFolder: 02 - Current Performance
+		lineageTag: 931ef759-2373-4a78-9de9-d0c79a50348f
+
+	measure 'Hard Solved' = SUM(StudentStats[CurrentHard])
+		formatString: #,0
+		displayFolder: 02 - Current Performance
+		lineageTag: 2b2cea94-6b53-42d0-9ac0-552be7225b4b
+
+	measure 'Average Solved' = AVERAGE(StudentStats[CurrentTotal])
+		formatString: #,0.00
+		displayFolder: 02 - Current Performance
+		lineageTag: deebfac2-a7cd-4d24-915b-129cf7bfe5fa
+
+	measure 'Previous Total' = SUM(StudentStats[PreviousTotal])
+		formatString: #,0
+		displayFolder: 03 - Previous Performance
+		lineageTag: a62e0537-3620-4f4b-b95f-cf7766a209db
+
+	measure 'Previous Easy' = SUM(StudentStats[PreviousEasy])
+		formatString: #,0
+		displayFolder: 03 - Previous Performance
+		lineageTag: 05620423-2f9c-4211-9e2a-e3e5bbdd52ae
+
+	measure 'Previous Medium' = SUM(StudentStats[PreviousMedium])
+		formatString: #,0
+		displayFolder: 03 - Previous Performance
+		lineageTag: c1d49028-70ac-472e-b9bd-f071d629ac0c
+
+	measure 'Previous Hard' = SUM(StudentStats[PreviousHard])
+		formatString: #,0
+		displayFolder: 03 - Previous Performance
+		lineageTag: 0dbdb0b2-7427-4188-bab0-4b40069bf362
+
+	measure 'Total Improvement' = SUM(StudentStats[TotalImprovement])
+		formatString: #,0
+		displayFolder: 04 - Improvement
+		lineageTag: 03fbf55e-c51b-49fd-9ec7-e2edfb6720a9
+
+	measure 'Easy Improvement' = SUM(StudentStats[EasyImprovement])
+		formatString: #,0
+		displayFolder: 04 - Improvement
+		lineageTag: 9ec0c1a1-13ad-4b2e-91a3-e714d0faa208
+
+	measure 'Medium Improvement' = SUM(StudentStats[MediumImprovement])
+		formatString: #,0
+		displayFolder: 04 - Improvement
+		lineageTag: ce970101-fc8f-4af1-ade7-d86c34f157ec
+
+	measure 'Hard Improvement' = SUM(StudentStats[HardImprovement])
+		formatString: #,0
+		displayFolder: 04 - Improvement
+		lineageTag: 22d88aa4-6332-472d-809c-6a4c0b916d3b
+
+	measure 'Growth Percentage' =
+			VAR ComparableStudents =
+			    FILTER(
+			        StudentStats,
+			        NOT ISBLANK(StudentStats[CurrentTotal]) &&
+			        NOT ISBLANK(StudentStats[PreviousTotal])
+			    )
+			VAR PreviousSolved =
+			    SUMX(ComparableStudents, StudentStats[PreviousTotal])
+			VAR CurrentSolved =
+			    SUMX(ComparableStudents, StudentStats[CurrentTotal])
+			RETURN
+			    DIVIDE(CurrentSolved - PreviousSolved, PreviousSolved)
+		formatString: 0.00%
+		displayFolder: 04 - Improvement
+		lineageTag: e1c99fc5-9f2d-4c2d-88cc-03462084db12
+
+	measure 'Improved Students' = COALESCE(COUNTROWS(FILTER(StudentStats, NOT ISBLANK(StudentStats[TotalImprovement]) && StudentStats[TotalImprovement] > 0)), 0)
+		formatString: #,0
+		displayFolder: 05 - Student Activity
+		lineageTag: 57659955-9b1f-4526-a709-962943f5e988
+
+	measure 'No Improvement' = COALESCE(COUNTROWS(FILTER(StudentStats, NOT ISBLANK(StudentStats[TotalImprovement]) && StudentStats[TotalImprovement] = 0)), 0)
+		formatString: #,0
+		displayFolder: 05 - Student Activity
+		lineageTag: 4d50eee2-a39a-437d-819e-75bd01b6dde4
+
+	measure 'Declined Students' = COALESCE(COUNTROWS(FILTER(StudentStats, NOT ISBLANK(StudentStats[TotalImprovement]) && StudentStats[TotalImprovement] < 0)), 0)
+		formatString: #,0
+		displayFolder: 05 - Student Activity
+		lineageTag: ad4c95e2-44b5-46ac-9a39-b2cbce87ff6d
+
+	measure 'Overall Rank' =
+			VAR Score = [Total Solved]
+			VAR Candidates =
+			    CALCULATETABLE(
+			        FILTER(
+			            ADDCOLUMNS(
+			                VALUES(Students[StudentID]),
+			                "@Score", [Total Solved]
+			            ),
+			            NOT ISBLANK([@Score])
+			        ),
+			        REMOVEFILTERS(Students),
+			        REMOVEFILTERS(StudentStats)
+			    )
+			RETURN
+			    IF(
+			        HASONEVALUE(Students[StudentID]) &&
+			        NOT ISBLANK(Score),
+			        RANKX(Candidates, [@Score], Score, DESC, DENSE)
+			    )
+		formatString: 0
+		displayFolder: 06 - Rankings
+		lineageTag: 636bc993-2cbf-4793-8da4-7a22fb4d99c0
+
+	measure 'Section Rank' =
+			VAR SelectedSection = SELECTEDVALUE(Students[Section])
+			VAR Score = [Total Solved]
+			VAR Candidates =
+			    CALCULATETABLE(
+			        FILTER(
+			            ADDCOLUMNS(
+			                VALUES(Students[StudentID]),
+			                "@Score", [Total Solved]
+			            ),
+			            NOT ISBLANK([@Score])
+			        ),
+			        REMOVEFILTERS(Students),
+			        REMOVEFILTERS(StudentStats),
+			        Students[Section] = SelectedSection
+			    )
+			RETURN
+			    IF(
+			        HASONEVALUE(Students[StudentID]) &&
+			        NOT ISBLANK(SelectedSection) &&
+			        NOT ISBLANK(Score),
+			        RANKX(Candidates, [@Score], Score, DESC, DENSE)
+			    )
+		formatString: 0
+		displayFolder: 06 - Rankings
+		lineageTag: 5eab5978-2284-43f8-98ba-76c7bbe943fe
+
+	measure 'Latest Snapshot Date' = MAX(StudentStats[CurrentDate])
+		formatString: dd MMM yyyy
+		displayFolder: 07 - Data Freshness
+		lineageTag: 3977c6c8-8f98-4fd0-b6f3-8bcabef80868
+
+	measure 'Previous Snapshot Date' = MAX(StudentStats[PreviousDate])
+		formatString: dd MMM yyyy
+		displayFolder: 07 - Data Freshness
+		lineageTag: 0a43aa4a-6faf-4d8e-a0c3-ea04638ce054
+
+	column StudentID
+		dataType: string
+		lineageTag: 97a62094-99b3-4d40-952e-621a85d36210
+		summarizeBy: none
+		sourceColumn: StudentID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Section
+		dataType: string
+		lineageTag: 7ed8bd65-fb58-462b-9f2d-50462a9dd204
+		summarizeBy: none
+		sourceColumn: Section
+
+		annotation SummarizationSetBy = Automatic
+
+	column BatchYear
+		dataType: int64
+		formatString: 0
+		lineageTag: efa3e953-931a-4bff-9073-791d55fc980a
+		summarizeBy: sum
+		sourceColumn: BatchYear
+
+		annotation SummarizationSetBy = Automatic
+
+	column CurrentDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 3714af33-e79a-49d4-8964-2a531418a0d8
+		summarizeBy: none
+		sourceColumn: CurrentDate
+
+		variation Variation
+			isDefault
+			relationship: a210e088-1095-43f1-bde2-48017adf1f27
+			defaultHierarchy: LocalDateTable_c83eeafd-16bd-4220-adb5-51b6a252dd80.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column PreviousDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: ed0dd32d-b427-42f0-ab4f-1f5a7e29ee27
+		summarizeBy: none
+		sourceColumn: PreviousDate
+
+		variation Variation
+			isDefault
+			relationship: 4e0790f6-b5f2-4bb6-9c0d-0300860a04e7
+			defaultHierarchy: LocalDateTable_1d4be294-5661-471a-a34c-eba1ae619157.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column CurrentEasy
+		dataType: int64
+		formatString: 0
+		lineageTag: d5ce5ae8-94b1-4085-a438-b7953774a03c
+		summarizeBy: sum
+		sourceColumn: CurrentEasy
+
+		annotation SummarizationSetBy = Automatic
+
+	column CurrentMedium
+		dataType: int64
+		formatString: 0
+		lineageTag: 79f875b7-abb9-4476-8ed0-f15bc9427f96
+		summarizeBy: sum
+		sourceColumn: CurrentMedium
+
+		annotation SummarizationSetBy = Automatic
+
+	column CurrentHard
+		dataType: int64
+		formatString: 0
+		lineageTag: 8af05112-d48b-4ddd-ae8f-49cdb386385a
+		summarizeBy: sum
+		sourceColumn: CurrentHard
+
+		annotation SummarizationSetBy = Automatic
+
+	column CurrentTotal
+		dataType: int64
+		formatString: 0
+		lineageTag: 1ccff724-9b6b-46a4-84ff-55f6fd60cdb2
+		summarizeBy: sum
+		sourceColumn: CurrentTotal
+
+		annotation SummarizationSetBy = Automatic
+
+	column PreviousEasy
+		dataType: int64
+		formatString: 0
+		lineageTag: aa616954-53cb-447c-9e4f-e87c806ef453
+		summarizeBy: sum
+		sourceColumn: PreviousEasy
+
+		annotation SummarizationSetBy = Automatic
+
+	column PreviousMedium
+		dataType: int64
+		formatString: 0
+		lineageTag: 233b4529-f788-421b-9599-a874deb2bcae
+		summarizeBy: sum
+		sourceColumn: PreviousMedium
+
+		annotation SummarizationSetBy = Automatic
+
+	column PreviousHard
+		dataType: int64
+		formatString: 0
+		lineageTag: c29dd818-07fa-4691-9d08-89cb3f96ae12
+		summarizeBy: sum
+		sourceColumn: PreviousHard
+
+		annotation SummarizationSetBy = Automatic
+
+	column PreviousTotal
+		dataType: int64
+		formatString: 0
+		lineageTag: 07bbd33e-c540-4388-b8f9-2cd7651e3461
+		summarizeBy: sum
+		sourceColumn: PreviousTotal
+
+		annotation SummarizationSetBy = Automatic
+
+	column HasCurrent
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 14eef9ea-c65a-4fcc-980e-dbfd9bd9169c
+		summarizeBy: none
+		sourceColumn: HasCurrent
+
+		annotation SummarizationSetBy = Automatic
+
+	column HasPrevious
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: c4bc33f2-40c4-44bd-a89c-d4374db39332
+		summarizeBy: none
+		sourceColumn: HasPrevious
+
+		annotation SummarizationSetBy = Automatic
+
+	column EasyImprovement
+		dataType: int64
+		formatString: 0
+		lineageTag: 95832ccd-5b66-4760-92d7-d748c78f6648
+		summarizeBy: sum
+		sourceColumn: EasyImprovement
+
+		annotation SummarizationSetBy = Automatic
+
+	column MediumImprovement
+		dataType: int64
+		formatString: 0
+		lineageTag: e61543f3-9802-4d0b-bc7e-e2c579fd4782
+		summarizeBy: sum
+		sourceColumn: MediumImprovement
+
+		annotation SummarizationSetBy = Automatic
+
+	column HardImprovement
+		dataType: int64
+		formatString: 0
+		lineageTag: 7bde3627-5272-49b1-ba23-78eea44f29d1
+		summarizeBy: sum
+		sourceColumn: HardImprovement
+
+		annotation SummarizationSetBy = Automatic
+
+	column TotalImprovement
+		dataType: int64
+		formatString: 0
+		lineageTag: a47b95bb-f0c7-481f-a2c5-1b892a3015a9
+		summarizeBy: sum
+		sourceColumn: TotalImprovement
+
+		annotation SummarizationSetBy = Automatic
+
+	partition StudentStats = m
+		mode: import
+		source =
+				let
+				    Source = Json.Document(
+				        Web.Contents(
+				            "https://leetcode-status-tracker.onrender.com",
+				            [
+				                RelativePath = "rounds",
+				                Query = [batchYear = "2023"]
+				            ]
+				        )
+				    ),
+				
+				    RequiredFields = {
+				        "_id",
+				        "className",
+				        "batchYear",
+				        "statsHistory"
+				    },
+				
+				    CleanedRecords = List.Transform(
+				        Source,
+				        each Record.SelectFields(
+				            _,
+				            RequiredFields,
+				            MissingField.UseNull
+				        )
+				    ),
+				
+				    StudentTable = Table.FromRecords(
+				        CleanedRecords,
+				        RequiredFields,
+				        MissingField.UseNull
+				    ),
+				
+				    Filtered = Table.SelectRows(
+				        StudentTable,
+				        each [batchYear] = 2023 and
+				            List.Contains({"A", "B", "C"}, [className])
+				    ),
+				
+				    GetStats = (History as any) as record =>
+				        let
+				            ValidHistory =
+				                if Value.Is(History, type list)
+				                then List.Select(
+				                    History,
+				                    each Value.Is(_, type record)
+				                )
+				                else {},
+				
+				            CleanHistory = List.Transform(
+				                ValidHistory,
+				                each Record.SelectFields(
+				                    _,
+				                    {"date", "easy", "medium", "hard", "total"},
+				                    MissingField.UseNull
+				                )
+				            ),
+				
+				            HistoryTable = Table.FromRecords(
+				                CleanHistory,
+				                {"date", "easy", "medium", "hard", "total"},
+				                MissingField.UseNull
+				            ),
+				
+				            TypedHistory = Table.TransformColumns(
+				                HistoryTable,
+				                {
+				                    {"date", each try DateTimeZone.From(_) otherwise null,
+				                        type nullable datetimezone}
+				                }
+				            ),
+				
+				            ValidDates = Table.SelectRows(
+				                TypedHistory,
+				                each [date] <> null
+				            ),
+				
+				            SortedHistory = Table.Sort(
+				                ValidDates,
+				                {{"date", Order.Descending}}
+				            ),
+				
+				            Count = Table.RowCount(SortedHistory),
+				
+				            Current =
+				                if Count >= 1 then SortedHistory{0}
+				                else [],
+				
+				            Previous =
+				                if Count >= 2 then SortedHistory{1}
+				                else [],
+				
+				            Result = [
+				                CurrentDate = Record.FieldOrDefault(Current, "date"),
+				                PreviousDate = Record.FieldOrDefault(Previous, "date"),
+				
+				                CurrentEasy = Record.FieldOrDefault(Current, "easy"),
+				                CurrentMedium = Record.FieldOrDefault(Current, "medium"),
+				                CurrentHard = Record.FieldOrDefault(Current, "hard"),
+				                CurrentTotal = Record.FieldOrDefault(Current, "total"),
+				
+				                PreviousEasy = Record.FieldOrDefault(Previous, "easy"),
+				                PreviousMedium = Record.FieldOrDefault(Previous, "medium"),
+				                PreviousHard = Record.FieldOrDefault(Previous, "hard"),
+				                PreviousTotal = Record.FieldOrDefault(Previous, "total"),
+				
+				                HasCurrent = Count >= 1,
+				                HasPrevious = Count >= 2
+				            ]
+				        in
+				            Result,
+				
+				    AddedStats = Table.AddColumn(
+				        Filtered,
+				        "Statistics",
+				        each GetStats([statsHistory])
+				    ),
+				
+				    ExpandedStats = Table.ExpandRecordColumn(
+				        AddedStats,
+				        "Statistics",
+				        {
+				            "CurrentDate", "PreviousDate",
+				            "CurrentEasy", "CurrentMedium",
+				            "CurrentHard", "CurrentTotal",
+				            "PreviousEasy", "PreviousMedium",
+				            "PreviousHard", "PreviousTotal",
+				            "HasCurrent", "HasPrevious"
+				        }
+				    ),
+				
+				    RemovedHistory = Table.RemoveColumns(
+				        ExpandedStats,
+				        {"statsHistory"}
+				    ),
+				
+				    Renamed = Table.RenameColumns(
+				        RemovedHistory,
+				        {
+				            {"_id", "StudentID"},
+				            {"className", "Section"},
+				            {"batchYear", "BatchYear"}
+				        }
+				    ),
+				
+				    ChangedTypes = Table.TransformColumnTypes(
+				        Renamed,
+				        {
+				            {"StudentID", type text},
+				            {"Section", type text},
+				            {"BatchYear", Int64.Type},
+				            {"CurrentDate", type datetimezone},
+				            {"PreviousDate", type datetimezone},
+				            {"CurrentEasy", Int64.Type},
+				            {"CurrentMedium", Int64.Type},
+				            {"CurrentHard", Int64.Type},
+				            {"CurrentTotal", Int64.Type},
+				            {"PreviousEasy", Int64.Type},
+				            {"PreviousMedium", Int64.Type},
+				            {"PreviousHard", Int64.Type},
+				            {"PreviousTotal", Int64.Type},
+				            {"HasCurrent", type logical},
+				            {"HasPrevious", type logical}
+				        }
+				    ),
+				
+				    EasyImprovement = Table.AddColumn(
+				        ChangedTypes,
+				        "EasyImprovement",
+				        each [CurrentEasy] - [PreviousEasy],
+				        Int64.Type
+				    ),
+				
+				    MediumImprovement = Table.AddColumn(
+				        EasyImprovement,
+				        "MediumImprovement",
+				        each [CurrentMedium] - [PreviousMedium],
+				        Int64.Type
+				    ),
+				
+				    HardImprovement = Table.AddColumn(
+				        MediumImprovement,
+				        "HardImprovement",
+				        each [CurrentHard] - [PreviousHard],
+				        Int64.Type
+				    ),
+				
+				    TotalImprovement = Table.AddColumn(
+				        HardImprovement,
+				        "TotalImprovement",
+				        each [CurrentTotal] - [PreviousTotal],
+				        Int64.Type
+				    )
+				in
+				    TotalImprovement
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

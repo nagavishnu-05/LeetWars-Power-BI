@@ -1,0 +1,30 @@
+{
+  "name": "LeetWars Studio Light",
+  "dataColors": [
+    "#2563EB",
+    "#D97706",
+    "#16835B",
+    "#C24141",
+    "#64748B",
+    "#805AD5"
+  ],
+  "background": "#F1F5F9",
+  "foreground": "#172B45",
+  "tableAccent": "#2563EB",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "*": [
+          {
+            "fontFamily": "Segoe UI",
+            "color": {
+              "solid": {
+                "color": "#172B45"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

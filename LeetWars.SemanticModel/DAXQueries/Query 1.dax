@@ -1,0 +1,16 @@
+
+EVALUATE
+ROW(
+    "Total Students", [Total Students],
+    "Registered Students", [Registered Students],
+    "Unregistered Students", [Unregistered Students],
+    "Registration Rate", [Registration Rate],
+    "Total Solved", [Total Solved],
+    "Previous Total", [Previous Total],
+    "Total Improvement", [Total Improvement],
+    "Growth Percentage", [Growth Percentage],
+    "Improved Students", [Improved Students],
+    "No Improvement", [No Improvement],
+    "Declined Students", [Declined Students],
+    "Latest Snapshot", [Latest Snapshot Date]
+)

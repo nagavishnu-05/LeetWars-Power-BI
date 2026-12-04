@@ -1,0 +1,199 @@
+table Students
+	lineageTag: 93fd8acd-07c0-4885-b3bb-e292e4902967
+
+	measure 'Total Students' = DISTINCTCOUNT(Students[StudentID])
+		formatString: #,0
+		displayFolder: 01 - Participation
+		lineageTag: 8eee7637-222c-4e3b-bf59-d8019f0f5499
+
+	measure 'Registered Students' = CALCULATE([Total Students], Students[ProfileStatus] = "Registered")
+		formatString: #,0
+		displayFolder: 01 - Participation
+		lineageTag: 6cb5677b-6249-4451-9cd8-c6d5ac9f426e
+
+	measure 'Unregistered Students' = [Total Students] - [Registered Students]
+		formatString: #,0
+		displayFolder: 01 - Participation
+		lineageTag: 8b35a830-ea49-4005-a913-17fc1753b997
+
+	measure 'Registration Rate' = DIVIDE([Registered Students], [Total Students])
+		formatString: 0.00%
+		displayFolder: 01 - Participation
+		lineageTag: 4a9682e9-addf-468f-aa36-995779024fb0
+
+	column StudentID
+		dataType: string
+		lineageTag: 68fcc574-31ed-4337-b53d-ddc19c6c3a60
+		summarizeBy: none
+		sourceColumn: StudentID
+
+		annotation SummarizationSetBy = Automatic
+
+	column RollNo
+		dataType: string
+		lineageTag: 54ec2b82-d010-43a8-b197-c535135c5b45
+		summarizeBy: none
+		sourceColumn: RollNo
+
+		annotation SummarizationSetBy = Automatic
+
+	column RegisterNo
+		dataType: string
+		lineageTag: b0e07ca8-6fa7-4a83-9616-784717cd4238
+		summarizeBy: none
+		sourceColumn: RegisterNo
+
+		annotation SummarizationSetBy = Automatic
+
+	column StudentName
+		dataType: string
+		lineageTag: 31e23c26-1b68-4549-8729-0da6a2e0674f
+		summarizeBy: none
+		sourceColumn: StudentName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Section
+		dataType: string
+		lineageTag: 4cfacb30-3e1d-44fd-abc6-e6bb5347c6e0
+		summarizeBy: none
+		sourceColumn: Section
+
+		annotation SummarizationSetBy = Automatic
+
+	column BatchYear
+		dataType: int64
+		formatString: 0
+		lineageTag: a0700dfc-c077-49f0-b9d8-333ccb174a06
+		summarizeBy: sum
+		sourceColumn: BatchYear
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeetCodeLink
+		dataType: string
+		lineageTag: 4a9f5b92-ca6e-4a04-b2db-f78b8e1b9786
+		summarizeBy: none
+		sourceColumn: LeetCodeLink
+
+		annotation SummarizationSetBy = Automatic
+
+	column Batch
+		dataType: string
+		lineageTag: bdf48f22-c157-479d-a2f0-f4d9e748bf44
+		summarizeBy: none
+		sourceColumn: Batch
+
+		annotation SummarizationSetBy = Automatic
+
+	column ProfileStatus
+		dataType: string
+		lineageTag: e45b204a-98e2-4d89-b5a0-cc8266e33b7f
+		summarizeBy: none
+		sourceColumn: ProfileStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Students = m
+		mode: import
+		source =
+				let
+				    Source = Json.Document(
+				        Web.Contents(
+				            "https://leetcode-status-tracker.onrender.com",
+				            [
+				                RelativePath = "rounds",
+				                Query = [batchYear = "2023"]
+				            ]
+				        )
+				    ),
+				
+				    RequiredFields = {
+				        "_id",
+				        "rollNo",
+				        "registerNo",
+				        "name",
+				        "className",
+				        "batchYear",
+				        "leetcodeLink"
+				    },
+				
+				    CleanedRecords = List.Transform(
+				        Source,
+				        each Record.SelectFields(
+				            _,
+				            RequiredFields,
+				            MissingField.UseNull
+				        )
+				    ),
+				
+				    StudentTable = Table.FromRecords(
+				        CleanedRecords,
+				        RequiredFields,
+				        MissingField.UseNull
+				    ),
+				
+				    Renamed = Table.RenameColumns(
+				        StudentTable,
+				        {
+				            {"_id", "StudentID"},
+				            {"rollNo", "RollNo"},
+				            {"registerNo", "RegisterNo"},
+				            {"name", "StudentName"},
+				            {"className", "Section"},
+				            {"batchYear", "BatchYear"},
+				            {"leetcodeLink", "LeetCodeLink"}
+				        }
+				    ),
+				
+				    ChangedTypes = Table.TransformColumnTypes(
+				        Renamed,
+				        {
+				            {"StudentID", type text},
+				            {"RollNo", type text},
+				            {"RegisterNo", type text},
+				            {"StudentName", type text},
+				            {"Section", type text},
+				            {"BatchYear", Int64.Type},
+				            {"LeetCodeLink", type text}
+				        }
+				    ),
+				
+				    Filtered = Table.SelectRows(
+				        ChangedTypes,
+				        each [BatchYear] = 2023 and
+				            List.Contains({"A", "B", "C"}, [Section])
+				    ),
+				
+				    AddedBatch = Table.AddColumn(
+				        Filtered,
+				        "Batch",
+				        each "2023-2027",
+				        type text
+				    ),
+				
+				    AddedProfileStatus = Table.AddColumn(
+				        AddedBatch,
+				        "ProfileStatus",
+				        each
+				            if [LeetCodeLink] = null then "Not Registered"
+				            else if Text.Trim([LeetCodeLink]) = ""
+				                then "Not Registered"
+				            else "Registered",
+				        type text
+				    ),
+				
+				    Sorted = Table.Sort(
+				        AddedProfileStatus,
+				        {
+				            {"Section", Order.Ascending},
+				            {"RollNo", Order.Ascending}
+				        }
+				    )
+				in
+				    Sorted
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "LeetWars"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "350f0723-de16-4a25-9b15-23ca45a68dc0"
+  }
+}

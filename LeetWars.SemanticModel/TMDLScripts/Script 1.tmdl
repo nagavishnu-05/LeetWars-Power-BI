@@ -1,0 +1,159 @@
+
+createOrReplace
+
+	ref table Students
+
+		measure 'Total Students' = DISTINCTCOUNT(Students[StudentID])
+			formatString: #,0
+			displayFolder: 01 - Participation
+
+		measure 'Registered Students' = CALCULATE([Total Students], Students[ProfileStatus] = "Registered")
+			formatString: #,0
+			displayFolder: 01 - Participation
+
+		measure 'Unregistered Students' = [Total Students] - [Registered Students]
+			formatString: #,0
+			displayFolder: 01 - Participation
+
+		measure 'Registration Rate' = DIVIDE([Registered Students], [Total Students])
+			formatString: 0.00%
+			displayFolder: 01 - Participation
+
+	ref table StudentStats
+
+		measure 'Total Solved' = SUM(StudentStats[CurrentTotal])
+			formatString: #,0
+			displayFolder: 02 - Current Performance
+
+		measure 'Easy Solved' = SUM(StudentStats[CurrentEasy])
+			formatString: #,0
+			displayFolder: 02 - Current Performance
+
+		measure 'Medium Solved' = SUM(StudentStats[CurrentMedium])
+			formatString: #,0
+			displayFolder: 02 - Current Performance
+
+		measure 'Hard Solved' = SUM(StudentStats[CurrentHard])
+			formatString: #,0
+			displayFolder: 02 - Current Performance
+
+		measure 'Average Solved' = AVERAGE(StudentStats[CurrentTotal])
+			formatString: #,0.00
+			displayFolder: 02 - Current Performance
+
+		measure 'Previous Total' = SUM(StudentStats[PreviousTotal])
+			formatString: #,0
+			displayFolder: 03 - Previous Performance
+
+		measure 'Previous Easy' = SUM(StudentStats[PreviousEasy])
+			formatString: #,0
+			displayFolder: 03 - Previous Performance
+
+		measure 'Previous Medium' = SUM(StudentStats[PreviousMedium])
+			formatString: #,0
+			displayFolder: 03 - Previous Performance
+
+		measure 'Previous Hard' = SUM(StudentStats[PreviousHard])
+			formatString: #,0
+			displayFolder: 03 - Previous Performance
+
+		measure 'Total Improvement' = SUM(StudentStats[TotalImprovement])
+			formatString: #,0
+			displayFolder: 04 - Improvement
+
+		measure 'Easy Improvement' = SUM(StudentStats[EasyImprovement])
+			formatString: #,0
+			displayFolder: 04 - Improvement
+
+		measure 'Medium Improvement' = SUM(StudentStats[MediumImprovement])
+			formatString: #,0
+			displayFolder: 04 - Improvement
+
+		measure 'Hard Improvement' = SUM(StudentStats[HardImprovement])
+			formatString: #,0
+			displayFolder: 04 - Improvement
+
+		measure 'Growth Percentage' =
+				VAR ComparableStudents =
+				    FILTER(
+				        StudentStats,
+				        NOT ISBLANK(StudentStats[CurrentTotal]) &&
+				        NOT ISBLANK(StudentStats[PreviousTotal])
+				    )
+				VAR PreviousSolved =
+				    SUMX(ComparableStudents, StudentStats[PreviousTotal])
+				VAR CurrentSolved =
+				    SUMX(ComparableStudents, StudentStats[CurrentTotal])
+				RETURN
+				    DIVIDE(CurrentSolved - PreviousSolved, PreviousSolved)
+			formatString: 0.00%
+			displayFolder: 04 - Improvement
+
+		measure 'Improved Students' = COALESCE(COUNTROWS(FILTER(StudentStats, NOT ISBLANK(StudentStats[TotalImprovement]) && StudentStats[TotalImprovement] > 0)), 0)
+			formatString: #,0
+			displayFolder: 05 - Student Activity
+
+		measure 'No Improvement' = COALESCE(COUNTROWS(FILTER(StudentStats, NOT ISBLANK(StudentStats[TotalImprovement]) && StudentStats[TotalImprovement] = 0)), 0)
+			formatString: #,0
+			displayFolder: 05 - Student Activity
+
+		measure 'Declined Students' = COALESCE(COUNTROWS(FILTER(StudentStats, NOT ISBLANK(StudentStats[TotalImprovement]) && StudentStats[TotalImprovement] < 0)), 0)
+			formatString: #,0
+			displayFolder: 05 - Student Activity
+
+		measure 'Overall Rank' =
+				VAR Score = [Total Solved]
+				VAR Candidates =
+				    CALCULATETABLE(
+				        FILTER(
+				            ADDCOLUMNS(
+				                VALUES(Students[StudentID]),
+				                "@Score", [Total Solved]
+				            ),
+				            NOT ISBLANK([@Score])
+				        ),
+				        REMOVEFILTERS(Students),
+				        REMOVEFILTERS(StudentStats)
+				    )
+				RETURN
+				    IF(
+				        HASONEVALUE(Students[StudentID]) &&
+				        NOT ISBLANK(Score),
+				        RANKX(Candidates, [@Score], Score, DESC, DENSE)
+				    )
+			formatString: 0
+			displayFolder: 06 - Rankings
+
+		measure 'Section Rank' =
+				VAR SelectedSection = SELECTEDVALUE(Students[Section])
+				VAR Score = [Total Solved]
+				VAR Candidates =
+				    CALCULATETABLE(
+				        FILTER(
+				            ADDCOLUMNS(
+				                VALUES(Students[StudentID]),
+				                "@Score", [Total Solved]
+				            ),
+				            NOT ISBLANK([@Score])
+				        ),
+				        REMOVEFILTERS(Students),
+				        REMOVEFILTERS(StudentStats),
+				        Students[Section] = SelectedSection
+				    )
+				RETURN
+				    IF(
+				        HASONEVALUE(Students[StudentID]) &&
+				        NOT ISBLANK(SelectedSection) &&
+				        NOT ISBLANK(Score),
+				        RANKX(Candidates, [@Score], Score, DESC, DENSE)
+				    )
+			formatString: 0
+			displayFolder: 06 - Rankings
+
+		measure 'Latest Snapshot Date' = MAX(StudentStats[CurrentDate])
+			formatString: dd MMM yyyy
+			displayFolder: 07 - Data Freshness
+
+		measure 'Previous Snapshot Date' = MAX(StudentStats[PreviousDate])
+			formatString: dd MMM yyyy
+			displayFolder: 07 - Data Freshness

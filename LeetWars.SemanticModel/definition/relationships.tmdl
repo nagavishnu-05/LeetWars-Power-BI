@@ -1,0 +1,16 @@
+relationship a210e088-1095-43f1-bde2-48017adf1f27
+	joinOnDateBehavior: datePartOnly
+	fromColumn: StudentStats.CurrentDate
+	toColumn: LocalDateTable_c83eeafd-16bd-4220-adb5-51b6a252dd80.Date
+
+relationship 4e0790f6-b5f2-4bb6-9c0d-0300860a04e7
+	joinOnDateBehavior: datePartOnly
+	fromColumn: StudentStats.PreviousDate
+	toColumn: LocalDateTable_1d4be294-5661-471a-a34c-eba1ae619157.Date
+
+relationship AutoDetected_04f4f1ae-31e0-47da-9d43-2ae0fb6c3c16
+	crossFilteringBehavior: bothDirections
+	fromCardinality: one
+	fromColumn: StudentStats.StudentID
+	toColumn: Students.StudentID
+
